@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Taksi Ku - Speedometer Edition</title>
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --panel-bg: #151a24;
+            --accent-color: #00f3ff;
+            --accent-glow: rgba(0, 243, 255, 0.4);
+            --danger-color: #ff3838;
+            --danger-glow: rgba(255, 56, 56, 0.4);
+            --text-color: #ffffff;
+            --text-muted: #8a99ad;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), #0044ff);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: var(--text-color);
+            text-transform: uppercase;
+        }
+
+        /* Speedometer Styles */
+        .speedometer-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speedo-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .speedo-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 12;
+            stroke-dasharray: 502; /* 2 * pi * r (r=80) */
+            stroke-dashoffset: 125; /* Leave bottom open */
+            stroke-linecap: round;
+        }
+
+        .speedo-progress {
+            fill: none;
+            stroke: var(--accent-color);
+            stroke-width: 12;
+            stroke-dasharray: 502;
+            stroke-dashoffset: 502; /* Dynamic mapping */
+            stroke-linecap: round;
+            filter: drop-shadow(0px 0px 8px var(--accent-color));
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .speedo-text {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speedo-val {
+            font-size: 48px;
+            font-family: monospace;
+            font-weight: bold;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-glow);
+            line-height: 1;
+        }
+
+        .speedo-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        /* Stats Grid */
+        .stats-display {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 15px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .value {
+            font-size: 32px;
+            font-family: monospace;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .value-fare {
+            color: #2ed573;
+            text-shadow: 0 0 10px rgba(46, 213, 115, 0.3);
+        }
+
+        .badge {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--accent-color);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            display: inline-block;
+            margin-bottom: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            font-weight: 500;
+        }
+
+        /* Controls & Form Inputs */
+        .btn {
+            background: linear-gradient(135deg, var(--accent-color), #0055ff);
+            color: #000;
+            border: none;
+            padding: 14px;
+            font-size: 15px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 8px;
+            box-shadow: 0 4px 15px var(--accent-glow);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3838, #b30000);
+            color: #fff;
+            box-shadow: 0 4px 15px var(--danger-glow);
+        }
+
+        .btn-admin {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+            margin-top: 15px;
+        }
+
+        .btn-admin:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            background: #0b0e14;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--accent-color);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* History Section */
+        .history-section {
+            text-align: left;
+        }
+
+        .history-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-history {
+            font-size: 11px;
+            color: #ff3838;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        /* Custom Scrollbar for History */
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .history-item {
+            background: rgba(0, 0, 0, 0.15);
+            border-left: 3px solid var(--accent-color);
+            padding: 10px 14px;
+            border-radius: 0 10px 10px 0;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-time {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .history-right {
+            text-align: right;
+            font-weight: bold;
+            color: #2ed573;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HALAMAN UTAMA (TRIP) -->
+    <div id="trip-page">
+        <div class="card">
+            <h2>Speedometer Taksi</h2>
+            <div class="badge">Tarif: <span id="current-rate-badge">Rp 1.000</span> / <span id="current-unit-badge">Km</span></div>
+            
+            <!-- Speedometer Layout -->
+            <div class="speedometer-container">
+                <svg class="speedo-svg" viewBox="0 0 200 200">
+                    <!-- Background Track -->
+                    <circle class="speedo-bg" cx="100" cy="100" r="80"></circle>
+                    <!-- Animated Progress Bar -->
+                    <circle id="speedo-progress" class="speedo-progress" cx="100" cy="100" r="80"></circle>
+                </svg>
+                <div class="speedo-text">
+                    <div id="distance" class="speedo-val">0.00</div>
+                    <div id="distance-unit-label" class="speedo-unit">Km</div>
+                </div>
+            </div>
+
+            <!-- Total Fare Box -->
+            <div class="stats-display">
+                <div class="label">Total Biaya Perjalanan</div>
+                <div class="value value-fare">Rp <span id="fare">0</span></div>
+            </div>
+            
+            <button id="btn-start" class="btn" onclick="startTrip()">Mulai Perjalanan</button>
+            <button id="btn-stop" class="btn btn-danger hidden" onclick="stopTrip()">Selesai & Hitung Harga</button>
+        </div>
+
+        <!-- RIWAYAT PERJALANAN -->
+        <div class="card history-section">
+            <div class="history-title">
+                <span>Riwayat Perjalanan</span>
+                <span class="clear-history" onclick="clearHistory()">Hapus Semua</span>
+            </div>
+            <div id="history-list" class="history-list">
+                <!-- Data riwayat masuk ke sini secara dinamis -->
+                <div id="no-history" class="label" style="text-align: center; padding: 15px 0; text-transform: none;">Belum ada riwayat perjalanan.</div>
+            </div>
+        </div>
+
+        <button class="btn btn-admin" onclick="toggleAdmin()">⚙️ Panel Pengaturan Admin</button>
+    </div>
+
+    <!-- HALAMAN ADMIN -->
+    <div id="admin-page" class="hidden">
+        <div class="card">
+            <h2>Panel Admin</h2>
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Sesuaikan basis perhitungan jarak dan tarif taksi Anda.</p>
+            
+            <div class="input-group">
+                <label for="input-unit">Satuan Jarak Inti</label>
+                <select id="input-unit" onchange="updateAdminLabels()">
+                    <option value="km">Kilometer (Km)</option>
+                    <option value="m">Meter (m)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label id="label-rate-input" for="input-rate">Tarif Per KM (Rupiah)</label>
+                <input type="number" id="input-rate" value="1000" min="0">
+            </div>
+
+            <div class="input-group">
+                <label id="label-step-input" for="input-step">Per Kelipatan Jarak (Misal: per 1 Km atau per 2 Km)</label>
+                <input type="number" id="input-step" value="1" min="0.01" step="0.01">
+            </div>
+            
+            <button class="btn" onclick="saveAdminSettings()">Simpan Konfigurasi</button>
+            <button class="btn btn-danger" style="margin-top: 10px;" onclick="toggleAdmin()">Kembali</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Inisialisasi State Aplikasi (Load dari localStorage jika ada)
+    let config = {
+        unit: localStorage.getItem('taxi_unit') || 'km', // 'km' atau 'm'
+        rate: parseInt(localStorage.getItem('taxi_rate')) || 1000, // Harga rupiah
+        step: parseFloat(localStorage.getItem('taxi_step')) || 1.00 // Setiap berapa unit (misal tiap 1 km atau 2 km)
+    };
+
+    let watchId = null;
+    let totalDistanceInMeters = 0;
+    let lastPosition = null;
+    let tripHistory = JSON.parse(localStorage.getItem('taxi_history')) || [];
+
+    // Setup Awal Saat Aplikasi Dibuka
+    window.onload = function() {
+        applyConfigUI();
+        renderHistory();
+    };
+
+    // Sinkronisasi Data Konfigurasi ke Tampilan Utama
+    function applyConfigUI() {
+        const unitText = config.unit === 'km' ? 'Km' : 'm';
+        document.getElementById('current-rate-badge').innerText = `Rp ${formatRupiah(config.rate)}`;
+        document.getElementById('current-unit-badge').innerText = `${config.step} ${unitText}`;
+        document.getElementById('distance-unit-label').innerText = unitText;
+        
+        // Atur isi field input di halaman admin agar pas
+        document.getElementById('input-unit').value = config.unit;
+        document.getElementById('input-rate').value = config.rate;
+        document.getElementById('input-step').value = config.step;
+        
+        updateAdminLabels();
+        updateDisplay(0);
+    }
+
+    // Mengubah label teks di halaman admin sesuai pilihan unit (km / m)
+    function updateAdminLabels() {
+        const selectedUnit = document.getElementById('input-unit').value === 'km' ? 'KM' : 'Meter';
+        document.getElementById('label-rate-input').innerText = `Tarif Rupiah (Per ${selectedUnit})`;
+        document.getElementById('label-step-input').innerText = `Dihitung Per Kelipatan Jarak (${selectedUnit})`;
+    }
+
+    // Format angka ke format mata uang Rupiah standar
+    function formatRupiah(angka) {
+        return new Intl.NumberFormat('id-ID').format(Math.round(angka));
+    }
+
+    // Rumus Haversine menghitung perpindahan jarak presisi tinggi (hasil dalam satuan Meter)
+    function calculateDistanceInMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000; // Jari-jari bumi dalam satuan METER
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = 
+            Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    // Fungsi konversi dan kalkulasi harga secara real-time
+    function getConvertedStats(meters) {
+        let displayDistance = 0;
+        if (config.unit === 'km') {
+            displayDistance = meters / 1000; // Ubah meter ke Km
+        } else {
+            displayDistance = meters; // Tetap meter
+        }
+
+        // Kalkulasi tarif: (Jarak Berjalan / Kelipatan Jarak) * Tarif Unit
+        let calculatedFare = (displayDistance / config.step) * config.rate;
+        if (calculatedFare < 0 || isNaN(calculatedFare)) calculatedFare = 0;
+
+        return {
+            distance: displayDistance,
+            fare: calculatedFare
+        };
+    }
+
+    // Update elemen grafik Speedometer Lingkaran dan angka teks
+    function updateDisplay(meters) {
+        const stats = getConvertedStats(meters);
+        
+        // Update angka jarak dan biaya
+        document.getElementById('distance').innerText = stats.distance.toFixed(2);
+        document.getElementById('fare').innerText = formatRupiah(stats.fare);
+
+        // Efek animasi melingkar pada ring speedometer
+        // Menggunakan batas visual maks kelipatan jarak agar bar speedometer berputar penuh per kelipatan tarif
+        const progressCircle = document.getElementById('speedo-progress');
+        const maxTrack = config.step; 
+        const currentProgress = stats.distance % maxTrack;
+        const percentage = Math.min((currentProgress / maxTrack), 1);
+        
+        // Keliling lingkaran svg adalah 502. Sisakan 125 agar membentuk busur speedometer terbuka di bawah
+        const maxStrokeOffset = 502;
+        const availableStroke = 377; // 502 - 125
+        const nextOffset = maxStrokeOffset - (percentage * availableStroke);
+        
+        progressCircle.style.strokeDashoffset = nextOffset;
+    }
+
+    // Mulai tracking perjalanan GPS
+    function startTrip() {
+        if (!navigator.geolocation) {
+            alert("Akses lokasi (GPS) tidak didukung oleh browser Anda.");
+            return;
+        }
+
+        totalDistanceInMeters = 0;
+        lastPosition = null;
+        updateDisplay(0);
+
+        document.getElementById('btn-start').classList.add('hidden');
+        document.getElementById('btn-stop').classList.remove('hidden');
+
+        watchId = navigator.geolocation.watchPosition(
+            (position) => {
+                const { latitude, longitude, accuracy } = position.coords;
+                
+                // Filter akurasi rendah untuk menghindari lompatan palsu dalam ruangan
+                if (accuracy > 30) return; 
+
+                if (lastPosition !== null) {
+                    const stepMeters = calculateDistanceInMeters(
+                        lastPosition.latitude, 
+                        lastPosition.longitude, 
+                        latitude, 
+                        longitude
+                    );
+                    
+                    totalDistanceInMeters += stepMeters;
+                    updateDisplay(totalDistanceInMeters);
+                }
+                
+                lastPosition = { latitude, longitude };
+            },
+            (error) => {
+                console.error(error);
+                alert("GPS error. Nyalakan Akurasi Lokasi Tinggi di pengaturan HP Anda.");
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 5000
+            }
+        );
+    }
+
+    // Selesai Perjalanan & Simpan ke Riwayat
+    function stopTrip() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+
+        const finalStats = getConvertedStats(totalDistanceInMeters);
+        const unitText = config.unit === 'km' ? 'Km' : 'm';
+
+        // Tampilkan dialog ringkasan
+        alert(`🏁 PERJALANAN SELESAI\nTotal Jarak: ${finalStats.distance.toFixed(2)} ${unitText}\nTotal Biaya: Rp ${formatRupiah(finalStats.fare)}`);
+
+        // Masukkan data ke dalam list riwayat jika jarak > 0
+        if (totalDistanceInMeters > 0) {
+            const now = new Date();
+            const timeString = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+            
+            const newHistoryItem = {
+                distance: finalStats.distance.toFixed(2),
+                unit: unitText,
+                fare: formatRupiah(finalStats.fare),
+                time: timeString
+            };
+
+            tripHistory.unshift(newHistoryItem); // Tambah ke baris paling atas
+            localStorage.setItem('taxi_history', JSON.stringify(tripHistory));
+            renderHistory();
+        }
+
+        document.getElementById('btn-start').classList.remove('hidden');
+        document.getElementById('btn-stop').classList.add('hidden');
+    }
+
+    // Render List Riwayat ke HTML
+    function renderHistory() {
+        const listContainer = document.getElementById('history-list');
+        if (tripHistory.length === 0) {
+            listContainer.innerHTML = `<div id="no-history" class="label" style="text-align: center; padding: 15px 0; text-transform: none;">Belum ada riwayat perjalanan.</div>`;
+            return;
+        }
+
+        let html = '';
+        tripHistory.forEach(item => {
+            html += `
+                <div class="history-item">
+                    <div>
+                        <div style="font-weight: 600;">${item.distance} ${item.unit}</div>
+                        <div class="history-time">${item.time}</div>
+                    </div>
+                    <div class="history-right">Rp ${item.fare}</div>
+                </div>
+            `;
+        });
+        listContainer.innerHTML = html;
+    }
+
+    // Hapus Semua Riwayat Perjalanan
+    function clearHistory() {
+        if (confirm("Apakah Anda yakin ingin menghapus semua riwayat perjalanan?")) {
+            tripHistory = [];
+            localStorage.removeItem('taxi_history');
+            renderHistory();
+        }
+    }
+
+    // Pindah Tampilan Antara Halaman Utama & Admin
+    function toggleAdmin() {
+        document.getElementById('trip-page').classList.toggle('hidden');
+        document.getElementById('admin-page').classList.toggle('hidden');
+    }
+
+    // Menyimpan Pengaturan dari Admin ke LocalStorage
+    function saveAdminSettings() {
+        const selectedUnit = document.getElementById('input-unit').value;
+        const rateVal = parseInt(document.getElementById('input-rate').value);
+        const stepVal = parseFloat(document.getElementById('input-step').value);
+
+        if (rateVal >= 0 && stepVal > 0) {
+            config.unit = selectedUnit;
+            config.rate = rateVal;
+            config.step = stepVal;
+
+            // Simpan permanen agar tidak hilang saat di-refresh browser
+            localStorage.setItem('taxi_unit', selectedUnit);
+            localStorage.setItem('taxi_rate', rateVal);
+            localStorage.setItem('taxi_step', stepVal);
+
+            applyConfigUI();
+            toggleAdmin();
+            alert("Konfigurasi tarif dan unit jarak berhasil diperbarui!");
+        } else {
+            alert("Mohon masukkan nilai angka tarif dan kelipatan jarak yang valid.");
+        }
+    }
+</script>
+
+</body>
+</html>
